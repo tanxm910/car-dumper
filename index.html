@@ -57,13 +57,50 @@
   .yard-modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
   .yard-modes button { padding: 5px 4px; }
   .yard-modes button[aria-pressed="true"] { color: var(--route); border-color: var(--route); }
-  #yard-route { color: var(--route); line-height: 1.65; font-size: 12px; margin: 9px 0 3px; }
+  #supply { display: grid; grid-template-columns: auto 1fr 1fr 1fr; align-items: center; gap: 5px; margin-top: 10px; font-size: 14px; }
+  #supply button { padding: 5px 2px; font-size: 14px; }
+  #supply button[aria-pressed="true"] { color: #ffe2a5; border-color: #edb655; background: #4a3a21; }
+  .l-silo.bank1 { border-color: #5fbbcc; }
+  .l-silo.bank2 { border-color: #efa355; }
+  #bank-totals { display: flex; gap: 10px; margin-top: 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
+  #bank-totals span { flex: 1; color: #b7c3ce; }
+  #bank-totals span[data-running] { color: #fff; }
+  #bank-totals span::before { content: ""; display: inline-block; width: 3px; height: .85em; margin-right: 6px; background: #5fbbcc; }
+  #bank-totals span + span::before { background: #efa355; }
+  #app:is([data-view="silo"],[data-view="silo2"]) .label:not(.l-silo,.bank-belt),
+  #app[data-view="west"] .label:not(.west-label),
+  #app[data-view="transfer"] .label:not(.east-label) { visibility: hidden; }
+  #app[data-view="silo"] .bank2, #app[data-view="silo2"] .bank1 { visibility: hidden; }
+  #yard-route { white-space: pre-line; color: var(--route); line-height: 1.65; font-size: 12px; margin: 9px 0 3px; }
+  #app[data-view="yard"] .label:not(.l-silo,.l-out,.l-belt,.l-yard),
+  #app[data-view="overview"] .label.small:not(.bank-belt),
+  #app[data-view="overview"] .l-pusher { visibility: hidden; }
   #yard-detail { color: #c3cdd7; font-size: 11px; line-height: 1.5; margin: 0; }
   .row[hidden], #yard-panel[hidden] { display: none; }
   @media (min-width: 781px) {
+    #app[data-view="yard"] .l-silo { margin-top: -44px; }
+    #app[data-view="overview"] .l-silo.bank2 { margin-top: -22px; }
+    #app[data-view="overview"] .l-silo.bank1 { margin-top: calc(9vw + 10px); }
+    body.wide-view #info { width: 284px; padding: 10px 12px; max-height: calc(100vh - 180px); overflow: auto; }
+    .wide-view #info h1 { display: inline-block; font-size: 15px; line-height: 32px; }
+    .wide-view #status-toggle { display: block; float: right; padding-inline: 8px; }
+    .wide-view #status-list { clear: both; }
+    .wide-view #status-toggle[aria-expanded="false"] + #status-list :is(.sub,.row:not(#st-dumper,#st-yard,#st-stacker,#st-silo)) { display: none; }
+    .wide-view #info .row { padding: 4px 0; font-size: 12px; }
     body.yard-view #info { width: 270px; padding: 10px 12px; }
     body.yard-view #info .sub { display: none; }
     body.yard-view #info .row { padding: 4px 0; font-size: 12px; }
+  }
+  @media (min-width: 781px) and (max-width: 1740px) {
+    #ctrl { gap: 4px; }
+    #ctrl button, #ctrl a { padding-inline: 7px; }
+  }
+  @media (min-width: 781px) and (max-width: 1510px) {
+    #ctrl .view-group { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; }
+    #ctrl .view-group .sep, #ctrl > .sep { display: none; }
+    #ctrl .transport, #ctrl .ctrl-options { display: flex; gap: 6px; align-items: center; }
+    #ctrl .view-group { order: -1; flex-basis: 100%; }
+    #ctrl { box-sizing: border-box; width: min(1190px, calc(100vw - 32px)); }
   }
   #loading { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center;
     font-size: 15px; color: #d0d7de; background: #161b22; }
@@ -88,7 +125,8 @@
     .label { font-size: 11px; padding: 2px 6px; }
     .label.small { font-size: 10px; padding: 1px 5px; }
     #app[data-view="overview"] .label.small,
-    #app[data-view="yard"] .label.small,
+    #app[data-view="yard"] .label:not(.l-silo,.station-label),
+    #app[data-view="overview"] .label:not(.l-silo,.l-dumper,.l-table,.l-pos,.station-label),
     #app[data-view="dumper"] .label:not(.l-dumper),
     #app[data-view="positioner"] .label:not(.l-pos),
     #app[data-view="uncoupler"] .label:not(.l-uncoupler),
@@ -96,11 +134,13 @@
     #app[data-view="heavy-grip"] .label:not(.l-grip),
     #app[data-view="empty-grip"] .label:not(.l-grip),
     body.yard-view #app .label:not(.l-yard, .l-out, .l-silo, .l-belt) { visibility: hidden; }
+    #app:is([data-view="yard"],[data-view="overview"]) .label:is(.station-label,.l-silo) { margin-left: -76px; }
+    #app[data-view="overview"] .label:not(.station-label,.l-silo,.l-dumper) { visibility: hidden; }
     #console { display: grid; gap: 8px; min-width: 0; align-content: start; }
     #ctrl { transform: none; width: auto; max-width: none; display: grid; gap: 6px;
       padding: 8px 9px; align-items: stretch; justify-content: stretch; }
     #ctrl .sep, #ctrl [data-view] { display: none; }
-    #ctrl button, #ctrl .detail-link, #ctrl select, #ctrl .chk, .yard-modes button {
+    #ctrl button, #ctrl .detail-link, #ctrl select, #ctrl .chk, .yard-modes button, #supply button {
       box-sizing: border-box; min-height: 44px; }
     .transport { display: grid; grid-template-columns: auto auto minmax(0, 1fr) 3.15em; gap: 7px; align-items: center; }
     .transport > label { color: #b6c2cf; }
@@ -111,6 +151,7 @@
     .mobile-view select { width: 100%; min-width: 0; padding: 5px 6px; border: 1px solid #363b42; border-radius: 6px;
       color-scheme: dark; background: #21262d; color: #e6edf3; font: inherit; font-size: 16px; }
     #ctrl .detail-link { justify-content: center; padding-inline: 9px; }
+    #ctrl .operation-link { grid-column: 1 / -1; }
     .ctrl-options { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
     .ctrl-options .chk { white-space: nowrap; }
     .ctrl-options input { width: 18px; height: 18px; margin: 0; accent-color: #58a6ff; }
@@ -168,8 +209,9 @@
         <li>迁车台拔销后夹住台上空车横移至空车线，对轨插销后松开台上及空车线夹轮器。止挡器为被动机械联动：对准哪条线，该线止挡落下，离开则抬起。</li>
         <li>推车机推送空车；末轮完整越过空车止挡且推头让开后，迁车台立即拔销返回，与剩余推送并行。空车固定在线路上；推车完成后夹紧空车列，推车机独立返回。迁车台回到重车线插销锁定后即可待接下一车。</li>
         <li>堆料时，翻车机来煤经 B02 和转运站进入 B03。固定尾车抬升带面，煤经悬臂皮带送至 A 煤堆。</li>
-        <li>取料时，翻车机停在待命位。斗轮取煤后，煤经悬臂和中心漏斗落到 B03，沿堆料时的方向送至末端。B04A 抬升煤流，B04B 沿 A 煤堆外侧送回 B02，最后经转运站和 B06 入仓。</li>
-        <li>直通时，翻车机来煤由 B02 经转运站直接落上 B06，料场皮带和堆取料机待命。</li>
+        <li>取料时翻车机待命，斗轮经悬臂、中心漏斗向 B03 供煤。西转运站将煤送入 B05 供 2 号炉，或送入 B04A、B04B 回到 B02，经东转运站、B06 供 1 号炉。</li>
+        <li>直通时，翻车机来煤经 B02 到东转运站。1 号炉走 B06，2 号炉走 B03、尾车旁通溜槽、西转运站和 B05，斗轮及悬臂皮带停运。</li>
+        <li>双炉时两路均分，仓顶分料至各组的三个筒仓。改选后，已分流的在途煤按原路线入仓。堆料时可预选下次供煤对象。</li>
       </ol>
     </details>
   </div>
@@ -203,8 +245,10 @@
       <span class="sep"></span>
       <button type="button" data-view="yard">料场</button>
       <button type="button" data-view="stacker">堆取料机</button>
-      <button type="button" data-view="transfer">转运站</button>
-      <button type="button" data-view="silo">配煤仓</button>
+      <button type="button" data-view="transfer">东转运站</button>
+      <button type="button" data-view="west">西转运站</button>
+      <button type="button" data-view="silo">1 号配煤仓</button>
+      <button type="button" data-view="silo2">2 号配煤仓</button>
     </div>
     <span class="sep"></span>
     <div class="ctrl-options">
@@ -221,6 +265,13 @@
       <button type="button" data-yard-mode="reclaim" aria-pressed="false">取料</button>
       <button type="button" data-yard-mode="direct" aria-pressed="false">直通</button>
     </div>
+    <div id="supply" role="group" aria-label="取料与直通供煤对象">
+      <span>供煤</span>
+      <button type="button" data-supply="1" aria-pressed="false">1 号炉</button>
+      <button type="button" data-supply="both" aria-pressed="true">双炉</button>
+      <button type="button" data-supply="2" aria-pressed="false">2 号炉</button>
+    </div>
+    <div id="bank-totals" aria-label="各组配煤仓累计入仓量"><span id="bank1">B06 · 0 份</span><span id="bank2">B05 · 0 份</span></div>
     <p id="yard-route">翻车机 → B02 → 转运站 → B03 → 尾车 → 悬臂 → A 煤堆</p>
     <p id="yard-detail">斗轮停转 · 悬臂皮带向臂端送料</p>
   </aside>
@@ -274,7 +325,7 @@ container.appendChild(labelRenderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xb4cbe0);
-scene.fog = new THREE.Fog(0xb4cbe0, 220, 560);
+scene.fog = new THREE.Fog(0xb4cbe0, 330, 710);
 
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
 camera.position.set(-56, 76, 104);
@@ -283,7 +334,7 @@ controls.target.set(24, 0, -30);
 controls.enableDamping = true;
 controls.maxPolarAngle = Math.PI * 0.495;
 controls.minDistance = 6;
-controls.maxDistance = 280;
+controls.maxDistance = 450;
 
 scene.add(new THREE.HemisphereLight(0xe8f2ff, 0x5a5040, 1.3));
 const sun = new THREE.DirectionalLight(0xffffff, 2.4);
@@ -374,7 +425,7 @@ const PIT2 = { x1: TT_X - 7.5, x2: TT_X + 7.8, z1: -12.6, z2: 2.6, depth: -1.05 
     path.moveTo(p.x1, -p.z1); path.lineTo(p.x2, -p.z1); path.lineTo(p.x2, -p.z2); path.lineTo(p.x1, -p.z2); path.closePath();
     return path;
   };
-  const shape = rectPath({ x1: -200, x2: 200, z1: -120, z2: 120 }, THREE.Shape);
+  const shape = rectPath({ x1: -500, x2: 500, z1: -440, z2: 440 }, THREE.Shape);
   shape.holes.push(rectPath(PIT1, THREE.Path), rectPath(PIT2, THREE.Path));
   const ground = new THREE.Mesh(new THREE.ShapeGeometry(shape), M.ground);
   ground.rotation.x = -Math.PI / 2;
@@ -914,8 +965,8 @@ function buildYard() {
   const walk = std(0x555d61, .78, .4);
   const shaft = new THREE.CylinderGeometry(.5, .5, 1, 18);
   const beltSurfaces = [];
-  const speed = { inlet: 4.3, transfer: 4.3, yard: 4.6, loop: 4.8, boom: 4.2, silo: 4.4 };
-  const beltTravel = { inlet: 0, transfer: 0, yard: 0, loop: 0, boom: 0, silo: 0 };
+  const speed = { inlet: 4.3, transfer: 4.3, yard: 4.6, loop: 4.8, boom: 4.2, east: 4.4, west: 4.4 };
+  const beltTravel = { inlet: 0, transfer: 0, yard: 0, loop: 0, boom: 0, east: 0, west: 0 };
 
   function mount(parts, group) {
     for (const [material, geometry] of parts.geometries()) {
@@ -1146,30 +1197,40 @@ function buildYard() {
   // B01 在原有翻车机的三只受煤斗下方接料，在轨道尽端以外出地。
   const pitFeed = v(-6.15, -6.64, 0), riseFoot = v(14, -6.64, 0), riseHead = v(57, 4.05, 0);
   const crossFoot = v(57, 2.28, -.65), crossHead = v(57, 5.12, centerZ + .72);
-  const yardTail = v(56.42, beltY, centerZ), yardHead = v(-83.34, beltY, centerZ);
+  const yardTail = v(56.42, beltY, centerZ), yardBend = v(-65, beltY, centerZ);
+  const yardHead = v(-83.34, 5.12, centerZ), westIn = v(-84, 3.6, centerZ);
   const stationIn = v(57, 3.60, centerZ), yardIn = v(54.56, beltY, centerZ);
   const returnZ = -19.55;
-  const liftFoot = v(-84, .49, centerZ), liftHead = v(-84, 6.40, returnZ - .50);
+  const liftFoot = v(-84, 1.05, centerZ + 1.65), liftHead = v(-84, 6.40, returnZ - .50);
   const loopFoot = v(-83.65, 5.50, returnZ), loopHead = v(56.50, 5.50, returnZ);
   const loopMerge = crossFoot.clone().lerp(crossHead, (returnZ - crossFoot.z) / (crossHead.z - crossFoot.z));
-  const siloFoot = v(57.72, .54, centerZ), siloHead = v(118, 19.70, centerZ);
-  const siloMouth = v(118.4, 16.92, centerZ);
+  const banks = [
+    { id: 1, drive: 'east', belt: 'B06', sign: 1, inlet: stationIn, foot: v(58.25, 1.12, centerZ),
+      head: v(118, 20.2, centerZ), accent: std(0x19788b, .62, .27) },
+    { id: 2, drive: 'west', belt: 'B05', sign: -1, inlet: westIn, foot: v(-85.25, 1.12, centerZ),
+      head: v(-145, 20.2, centerZ), accent: std(0xba612a, .62, .27) },
+  ];
   conveyor(yardSystem, pitFeed, riseFoot, 1.70, { drive: 'inlet', pulleys: 'tail' });
   conveyor(yardSystem, riseFoot, riseHead, 1.70, { drive: 'inlet', support: 8, pulleys: 'head' });
   conveyor(yardSystem, crossFoot, crossHead, 1.64, { drive: 'transfer', support: 7.2, walkSide: -1, steel: inSteel });
-  const yardFrame = conveyor(yardSystem, yardTail, yardHead, 1.60,
+  const yardFrame = conveyor(yardSystem, yardTail, yardBend, 1.60,
     { carry: false, support: 5.4, steel: inSteel });
   const beforeTripper = trough(yardFrame.group, yardFrame.length, 1.60, 0, .16, 'yard');
   const afterTripper = trough(yardFrame.group, 1, 1.60, 0, .16, 'yard');
+  conveyor(yardSystem, yardBend, yardHead, 1.60, { drive: 'yard', support: 5.4, steel: inSteel, pulleys: 'head' });
   // B04A 从远端接煤爬升，B04B 在料场外缘架空，机头从上方落料到 B02。
   conveyor(yardSystem, liftFoot, liftHead, 1.60, { drive: 'loop', steel: outSteel, support: 6.1, depth: .74, walkSide: 1 });
   conveyor(yardSystem, loopFoot, loopHead, 1.60, { drive: 'loop', steel: outSteel, support: 9.0, depth: .87, walkSide: 1 });
-  conveyor(yardSystem, siloFoot, siloHead, 1.55, { drive: 'silo', steel: outSteel, depth: 1.03, walkSide: 1 });
+  for (const bank of banks) {
+    conveyor(yardSystem, bank.foot, bank.head, 1.55, { drive: bank.drive, steel: outSteel, depth: 1.03, walkSide: bank.sign });
+    chute(yardSystem, bank.inlet, bank.foot, 1.12, .96, true);
+  }
   chute(yardSystem, riseHead, crossFoot, 1.52, 1.05);
-  chute(yardSystem, yardHead, liftFoot, 1.28, .95, true);
+  chute(yardSystem, yardHead, westIn, 1.58, 1.15, true);
+  chute(yardSystem, westIn, liftFoot, 1.12, .96, true);
   chute(yardSystem, liftHead, loopFoot, 1.37, .95, true);
   chute(yardSystem, loopHead, loopMerge, 1.37, .92, true);
-  chute(yardSystem, siloHead, siloMouth, 1.48, .94);
+
 
   // 转运站把 B02 的来料分配给 B03 或 B06。
   const station = partsBuilder();
@@ -1197,22 +1258,43 @@ function buildYard() {
   mount(station, yardSystem);
   chute(yardSystem, crossHead, stationIn, 1.58, 1.15, true);
   chute(yardSystem, stationIn, yardIn, 1.12, .94, true);
-  chute(yardSystem, stationIn, siloFoot, 1.12, .96, true);
-  // 转轴在两支溜槽之间。板的上缘封住停用侧，迎料面朝启用侧下倾。
-  const gateRise = .82, gateReach = .71;
-  const gateLength = Math.hypot(gateRise, gateReach);
-  const gateAngle = Math.atan2(gateReach, gateRise);
-  const stationGate = new THREE.Group();
-  stationGate.position.copy(stationIn).add(v(-.18, -gateRise, 0));
-  box(.09, gateLength, 1.10, gatePaint, 0, gateLength / 2, 0, stationGate);
-  const gateShaft = cyl(.075, 1.24, M.steel, 16);
-  gateShaft.rotation.x = Math.PI / 2;
-  stationGate.add(gateShaft);
-  yardSystem.add(stationGate);
+
+  // 西站接 B03 机头。南面开口让出 B04A，机头下的分料板分别导向回煤和上仓。
+  const westFrame = partsBuilder();
+  for (const x of [-87.4, -80.6]) {
+    for (const z of [centerZ - 3.4, centerZ + 3.4]) {
+      westFrame.box(.86, .34, .86, M.concreteDark, x, .17, z);
+      westFrame.box(.28, 6.9, .28, frame, x, 3.76, z);
+    }
+    westFrame.box(.32, .34, 7.2, frame, x, 7.16, centerZ);
+    bar(westFrame, v(x, 4.2, centerZ - 3.4), v(x, 7, centerZ - 1.5), .17, frame);
+  }
+  for (const dz of [-3.4, 3.4]) westFrame.box(7.2, .26, .3, frame, -84, 7.12, centerZ + dz);
+  westFrame.box(7.35, .2, 2.2, stationRoof, -84, 7.43, centerZ - 2.45);
+  westFrame.box(7.05, 1.35, .13, stationDeck, -84, 6.32, centerZ - 3.4);
+  westFrame.box(6.94, .18, 1.0, walk, -84, 3.15, centerZ - 2.82);
+  handrail(westFrame, -87.4, -80.6, 3.24, centerZ - 3.28);
+  mount(westFrame, yardSystem);
+  function diverter(inlet, first, second) {
+    const base = new THREE.Group(), blade = new THREE.Group();
+    const delta = first.clone().sub(second);
+    base.position.copy(inlet).add(v(0, -.82, 0));
+    base.rotation.y = Math.atan2(-delta.z, delta.x);
+    box(.09, 1.09, 1.10, gatePaint, 0, .545, 0, blade);
+    const pivot = cyl(.075, 1.24, M.steel, 16);
+    pivot.rotation.x = Math.PI / 2;
+    base.add(blade, pivot);
+    yardSystem.add(base);
+    return blade;
+  }
+  const eastGate = diverter(stationIn, banks[0].foot, yardIn);
+  const westGate = diverter(westIn, banks[1].foot, liftFoot);
+  const gateAngle = Math.atan2(.71, .82);
 
   const trestles = partsBuilder();
-  for (const x of [69, 83, 97, 107]) {
-    const y = lerp(siloFoot.y, siloHead.y, (x - siloFoot.x) / (siloHead.x - siloFoot.x)) - 1.14;
+  for (const { foot, head, sign } of banks) for (const offset of [10, 23, 36, 49]) {
+    const x = foot.x + sign * offset;
+    const y = lerp(foot.y, head.y, (x - foot.x) / (head.x - foot.x)) - 1.08;
     const front = centerZ - 1.45, back = centerZ + 1.45;
     for (const z of [front, back]) {
       for (const dx of [-1, 1]) {
@@ -1240,29 +1322,58 @@ function buildYard() {
   tunnel.box(1.42, .25, 3.29, M.concrete, 41.80, 1.23, 0);
   mount(tunnel, yardSystem);
 
-  const silo = new THREE.Group();
-  silo.position.set(siloHead.x, 0, centerZ);
-  yardSystem.add(silo);
+  // 每组共用一条上仓带。中仓直落，两侧各设一条短分料带。
   const siloParts = partsBuilder();
-  for (const [radius, h, y, material] of [[8.9, .55, .275, M.concreteDark], [8.1, 13.35, 7.02, M.silo]]) {
-    siloParts.add(new THREE.CylinderGeometry(radius, radius, h, 48), material, 0, y, 0);
+  for (const bank of banks) {
+    const { id, sign, head, accent, drive } = bank;
+    const x = head.x;
+    bank.hub = v(x, 18, centerZ);
+    bank.ports = [];
+    bank.counter = document.getElementById('bank' + id);
+    bank.nextPort = 0;
+    bank.received = 0;
+    chute(yardSystem, head, bank.hub, 1.65, 1.28, true);
+    siloParts.box(14.2, .22, 35.2, M.concreteDark, x, .11, centerZ);
+    for (const offset of [-11, 0, 11]) {
+      const z = centerZ + offset, tip = v(x, 18, z), mouth = v(x, 15.85, z);
+      const drum = (top, bottom, height, y, mat) =>
+        siloParts.add(new THREE.CylinderGeometry(top, bottom, height, 48), mat, x, y, z);
+      drum(5.25, 5.35, .45, .42, M.concrete);
+      drum(4.95, 4.95, 13.6, 7.4, M.silo);
+      drum(5, 5, .9, 1.16, M.concreteDark);
+      for (const level of [2.1, 5.3, 8.5, 11.7, 14.16]) drum(5.01, 5.01, .105, level, M.siloRib);
+      drum(4.99, 4.99, 1.06, 12.78, accent);
+      drum(4.99, 4.99, .15, 13.67, accent);
+      drum(1.28, 5.13, 1.32, 14.87, stationDeck);
+      drum(1.24, 1.24, .35, 15.7, frame);
+      drum(.86, .86, .08, 15.88, dark);
+      // 检修梯、底部门洞、仓顶支架。
+      const front = x + sign * 5.19;
+      siloParts.box(.76, 3.25, 2.42, M.concrete, front, 1.84, z);
+      siloParts.box(.12, 2.66, 1.86, dark, front + sign * .4, 1.56, z);
+      siloParts.box(1.38, .14, 2.67, accent, front + sign * .28, 3.43, z);
+      for (const dz of [1.84, 2.48]) {
+        siloParts.box(.07, 14.8, .07, frame, x + sign * 4.86, 7.65, z + dz);
+        for (let i = 1; i < 15; i += 3)
+          siloParts.box(.85, .07, .07, frame, x + sign * 4.5, i, z + dz);
+      }
+      for (let i = 0; i < 40; i++) siloParts.box(.07, .052, .67, amber, x + sign * 4.86, .63 + i * .36, z + 2.16);
+      for (const dx of [-1.24, 1.24]) for (const dz of [-1.24, 1.24]) {
+        const h = offset ? 2.38 : 5.89;
+        siloParts.box(.17, h, .17, frame, x + dx, 15.05 + h / 2, z + dz);
+      }
+      siloParts.box(3.65, .19, 3.38, frame, x, 17.32, z);
+      if (offset) conveyor(yardSystem, bank.hub, tip, 1.27,
+        { drive, steel: frame, depth: .52, walkSide: -Math.sign(offset) * sign });
+      chute(yardSystem, tip, mouth, 1.21, .93, true);
+      bank.ports.push({ tip, mouth, received: 0 });
+    }
+    siloParts.box(3.7, .24, 3.55, accent, x, 21, centerZ);
+    addLabel(id + ' 号焦炉 · 配煤仓', 'l-silo bank' + id, yardSystem, x, 23.4, centerZ);
+    addLabel(bank.belt + ' 上仓皮带', 'small l-out bank-belt bank' + id + (id === 1 ? ' east-label' : ' west-label'),
+      yardSystem, x - 30 * sign, 13.4, centerZ);
   }
-  siloParts.add(new THREE.CylinderGeometry(2.15, 8.12, 3.25, 48), M.silo, 0, 15.34, 0);
-  for (const y of [1.4, 5.1, 9.6, 13.65]) {
-    siloParts.add(new THREE.TorusGeometry(8.10, .10, 8, 48), M.siloRib, 0, y, 0, Math.PI / 2);
-  }
-  for (let i = 0; i < 20; i++) {
-    const a = i * Math.PI / 10;
-    siloParts.add(new THREE.BoxGeometry(.13, 12.0, .22), M.siloRib,
-      8.1 * Math.cos(a), 7.1, 8.1 * Math.sin(a), 0, -a, 0);
-  }
-  for (const x of [-1.43, 1.43]) for (const z of [-1.39, 1.39]) {
-    siloParts.box(.17, 3.36, .17, frame, x, 18.45, z);
-  }
-  siloParts.box(3.65, .22, 3.55, M.roof, 0, 20.36, 0);
-  siloParts.box(2.8, 2.36, 3.5, M.concreteDark, 8.7, 1.25, 0);
-  siloParts.box(.08, 1.89, 1.4, dark, 10.13, 1.07, 0);
-  mount(siloParts, silo);
+  mount(siloParts, yardSystem);
 
   // 主机门座、四组双轮台车和回转支承。
   const stacker = new THREE.Group();
@@ -1323,6 +1434,9 @@ function buildYard() {
   const centerChute = v(0, hingeY + .06, 0);
   const centerOutlet = v(-.60, beltY, 0);
   chute(stacker, tripperHead, upperChute, 1.29, .94, true);
+  const bypassChute = new THREE.Group();
+  stacker.add(bypassChute);
+  chute(bypassChute, upperChute, centerChute, .94, .94, true);
   chute(stacker, centerChute, centerOutlet, 1.11, .85, true);
 
   // 单根箱形桁架臂架，下置液压缸变幅。门座与尾车不随上部回转。
@@ -1436,9 +1550,8 @@ function buildYard() {
   addLabel('B03 料场皮带', 'small l-yard', yardSystem, 34, 2.75, centerZ);
   addLabel('B04A 爬升皮带', 'small l-out', yardSystem, -84, 5.5, -43);
   addLabel('B04B 架空回煤皮带', 'small l-out', yardSystem, -21, 7.25, returnZ);
-  addLabel('转运站', 'l-yard', yardSystem, 57, 9.1, centerZ);
-  addLabel('B06 上仓皮带', 'small l-out', yardSystem, 84, 11.9, centerZ);
-  addLabel('配煤仓', 'l-silo', silo, 0, 23.4, 0);
+  addLabel('东转运站', 'l-yard station-label east-label', yardSystem, 57, 9.1, centerZ);
+  addLabel('西转运站', 'l-yard station-label west-label', yardSystem, -84, 9.1, centerZ);
   addLabel('A 煤堆', 'l-yard', yardSystem, -35, 8.0, -34.3);
   addLabel('B 煤堆', 'l-out', yardSystem, -38, 9.8, -89);
   addLabel('固定尾车', 'small l-yard', stacker, 13.1, 7.5, 0);
@@ -1460,26 +1573,46 @@ function buildYard() {
     flow(crossFoot, loopMerge, 'transfer'), transferTop, stationDrop,
   ];
   const transferEntry = incoming.indexOf(toTransfer);
-  const toSilo = [flow(siloFoot, siloHead, 'silo'), flow(siloHead, siloMouth)];
-  const stacking = [
+  const approach = [
     flow(stationIn, yardIn), flow(yardIn, moving.foot, 'yard'), flow(moving.foot, moving.tailHead, 'yard'),
-    flow(moving.tailHead, moving.upper), flow(moving.upper, moving.boomIn),
+    flow(moving.tailHead, moving.upper),
+  ];
+  const westRun = [
+    flow(moving.centerTop, moving.yardDrop), flow(moving.yardDrop, yardBend, 'yard'),
+    flow(yardBend, yardHead, 'yard'), flow(yardHead, westIn),
+  ];
+  const stacking = [
+    ...approach, flow(moving.upper, moving.boomIn),
     flow(moving.boomIn, moving.boomOut, 'boom'), flow(moving.boomOut, moving.pile, null, true),
   ];
-  const direct = [flow(stationIn, siloFoot), ...toSilo];
-  const stationRoutes = { stack: stacking, reclaim: direct, direct };
   const reclaiming = [
     flow(moving.scoop, moving.boomFeed), flow(moving.boomFeed, moving.boomIn, 'boom'),
-    flow(moving.boomIn, moving.centerTop), flow(moving.centerTop, moving.yardDrop),
-    flow(moving.yardDrop, yardHead, 'yard'), flow(yardHead, liftFoot), flow(liftFoot, liftHead, 'loop'),
-    flow(liftHead, loopFoot), flow(loopFoot, loopHead, 'loop'), flow(loopHead, loopMerge),
-    transferTop, stationDrop, ...direct,
+    flow(moving.boomIn, moving.centerTop), ...westRun,
   ];
-  const activePaths = { stack: [...incoming, ...stacking], reclaim: reclaiming, direct: [...incoming, ...direct] };
-  const links = new Set([...incoming, ...stacking, ...reclaiming, ...direct]);
-  const onSiloLine = p => toSilo.includes(p.route[p.segment]);
+  const bypass = [...approach, flow(moving.upper, moving.centerTop), ...westRun];
+  const loopRoute = [
+    flow(westIn, liftFoot), flow(liftFoot, liftHead, 'loop'), flow(liftHead, loopFoot),
+    flow(loopFoot, loopHead, 'loop'), flow(loopHead, loopMerge), transferTop, stationDrop,
+  ];
+  for (const bank of banks) {
+    const uphill = [flow(bank.inlet, bank.foot), flow(bank.foot, bank.head, bank.drive), flow(bank.head, bank.hub)];
+    bank.routes = bank.ports.map(port => {
+      const route = [...uphill];
+      if (!port.tip.equals(bank.hub)) route.push(flow(bank.hub, port.tip, bank.drive));
+      route.push(flow(port.tip, port.mouth));
+      return Object.assign(route, { bank, port });
+    });
+  }
+  const outlets = [...new Set(banks.flatMap(bank => bank.routes.flat()))];
+  const activePaths = {
+    stack: [...incoming, ...stacking, ...outlets],
+    reclaim: [...reclaiming, ...loopRoute, ...outlets],
+    direct: [...incoming, ...bypass, ...outlets],
+  };
+  const links = new Set(Object.values(activePaths).flat());
+  const onSiloLine = p => !!p.route.bank && p.segment > 0;
   const particles = [];
-  const coalMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), M.coalChunk, 512);
+  const coalMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), M.coalChunk, 1024);
   coalMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   coalMesh.frustumCulled = false;
   yardSystem.add(coalMesh);
@@ -1492,7 +1625,7 @@ function buildYard() {
   arrowShape.lineTo(-.04, 0);
   arrowShape.closePath();
   const arrowGeo = new THREE.ShapeGeometry(arrowShape).rotateX(-Math.PI / 2);
-  const arrows = new THREE.InstancedMesh(arrowGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }), 72);
+  const arrows = new THREE.InstancedMesh(arrowGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }), 144);
   arrows.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   arrows.frustumCulled = false;
   yardSystem.add(arrows);
@@ -1508,8 +1641,27 @@ function buildYard() {
   let selection = Object.hasOwn(labels, params.get('yard')) ? params.get('yard') : 'auto';
   let mode = selection === 'auto' ? 'stack' : selection;
   let stage = 'work', requested = mode, elapsed = 0, turnFrom;
-  let feedStock = 128, feedClock = 0, received = 0, totalTime = 0, nextStatus = 0;
+  let feedStock = 128, feedClock = 0, totalTime = 0, nextStatus = 0;
   let unloadingIdle = true;
+  let supply = ['1', '2'].includes(params.get('supply')) ? params.get('supply') : 'both';
+  let nextBank = 0;
+  const selected = bank => supply === 'both' || supply === String(bank.id);
+  function distribute(bank) {
+    const route = bank.routes[bank.nextPort];
+    bank.nextPort = (bank.nextPort + 1) % bank.routes.length;
+    return route;
+  }
+  // 只在第一次分流时决定去向，进入回煤环线或旁通段的煤保持原目的地。
+  function nextRoute(route) {
+    if (route === loopRoute) return distribute(banks[0]);
+    if (route === bypass) return distribute(banks[1]);
+    if (route !== incoming && route !== reclaiming) return null;
+    if (mode === 'stack') return stacking;
+    const east = supply === 'both' ? nextBank === 0 : supply === '1';
+    if (supply === 'both') nextBank = 1 - nextBank;
+    if (route === incoming) return east ? distribute(banks[0]) : bypass;
+    return east ? loopRoute : distribute(banks[1]);
+  }
 
   function workPose(kind, time) {
     if (kind === 'stack') return {
@@ -1602,15 +1754,18 @@ function buildYard() {
         remaining -= time;
         p.distance = 0;
         p.segment++;
-        if (p.segment === incoming.length && p.route === incoming) {
-          p.route = stationRoutes[mode];
-          p.segment = 0;
+        if (p.segment === p.route.length) {
+          const next = nextRoute(p.route);
+          if (next) { p.route = next; p.segment = 0; }
         }
         link = p.route[p.segment];
       }
       if (!link) {
         if (p.route === stacking) pileA.change(moving.pile.x, moving.pile.z, .064, 3.9);
-        else received++;
+        else {
+          p.route.bank.received++;
+          p.route.port.received++;
+        }
         particles.splice(i, 1);
         continue;
       }
@@ -1668,33 +1823,38 @@ function buildYard() {
     selection = button.dataset.yardMode;
     showYardStatus();
   };
-  const routeCopy = {
-    stack: {
-      path: '翻车机 → B02 → 转运站 → B03 → 尾车 → 悬臂 → A 煤堆',
-      detail: '尾车抬起带面 · 斗轮停转 · 悬臂向外送料',
-      belt: '转运站 → 料场皮带',
-      machine: '堆料 · 沿轨道行走',
-    },
-    reclaim: {
-      path: '斗轮 → 悬臂 → B03 → B04A → B04B → B02 → 转运站 → B06 → 配煤仓',
-      detail: '中心漏斗落煤到 B03 · B03 保持同向 · 翻车机待命',
-      belt: '回煤环线 → B02 → B06',
-      machine: '取料 · 回转切削',
-    },
-    direct: {
-      path: '翻车机 → B02 → 转运站 → B06 → 配煤仓',
-      detail: '转运站导向上仓 · 料场皮带和斗轮停止',
-      belt: '转运站 → B06',
-      machine: '直通 · 堆取料机待命',
-    },
+  const supplyButtons = panel.querySelectorAll('[data-supply]');
+  for (const button of supplyButtons) button.onclick = () => {
+    supply = button.dataset.supply;
+    showYardStatus();
   };
+  function routeCopy() {
+    if (mode === 'stack') return {
+      path: '翻车机 → B02 → 东转运站 → B03 → 尾车 → 悬臂 → A 煤堆',
+      detail: '堆料不上仓 · 可预选取料和直通的供煤对象',
+      belt: '东转运站 → 料场皮带', machine: '堆料 · 沿轨道行走',
+    };
+    const reclaim = mode === 'reclaim';
+    const destinations = [];
+    if (selected(banks[0])) destinations.push((reclaim ? 'B04A → B04B → B02 → ' : '') + 'B06 → 1 号炉');
+    if (selected(banks[1])) destinations.push((reclaim ? '' : 'B03 → 西转运站 → ') + 'B05 → 2 号炉');
+    const source = reclaim ? '斗轮 → 悬臂 → B03 → 西转运站' : '翻车机 → B02 → 东转运站';
+    return {
+      path: source + '\n' + destinations.map(line => '↳ ' + line).join('\n'),
+      detail: reclaim ? '翻车机待命 · 中心漏斗向 B03 落煤' :
+        selected(banks[1]) ? '尾车旁通 · 斗轮和悬臂皮带停止' : '东站直接上仓 · 斗轮和悬臂皮带停止',
+      belt: (reclaim ? '西转运站' : '东转运站') + ' → ' + banks.filter(selected).map(b => b.belt).join(' / '),
+      machine: reclaim ? '取料 · 回转切削' : '直通 · 堆取料机待命',
+    };
+  }
   function showYardStatus() {
     for (const button of modeButtons) button.setAttribute('aria-pressed', String(button.dataset.yardMode === selection));
     const turning = stage === 'turn', clearing = stage === 'clear';
     panel.dataset.mode = mode;
     badge.textContent = turning ? '转位' : clearing ? '排空' : labels[mode];
     centerLabel.visible = mode === 'reclaim' && !turning;
-    const copy = routeCopy[mode];
+    for (const button of supplyButtons) button.setAttribute('aria-pressed', String(button.dataset.supply === supply));
+    const copy = routeCopy();
     routeText.textContent = turning ? '设备转位至' + labels[requested] + '工况' : copy.path;
     detail.textContent = clearing
       ? (requested === 'reclaim' && !unloadingIdle ? '等待本车循环结束 · 下一车已闭锁' : '排空共用皮带后切换工况')
@@ -1702,8 +1862,13 @@ function buildYard() {
     setStatus('yard', turning ? '准备切换煤流' : clearing ? '排空共用皮带' :
       copy.belt, !turning);
     setStatus('stacker', turning ? '悬臂转位' : copy.machine, !turning && mode !== 'direct');
+    for (const bank of banks) {
+      const value = bank.belt + ' · ' + bank.received + ' 份';
+      if (bank.counter.textContent !== value) bank.counter.textContent = value;
+      bank.counter.toggleAttribute('data-running', bank.running);
+    }
     const delivering = particles.some(onSiloLine);
-    setStatus('silo', (delivering ? '输送入仓' : '等待受料') + (received ? ' · 累计 ' + received + ' 份' : ''), delivering);
+    setStatus('silo', '1 号炉 ' + banks[0].received + ' · 2 号炉 ' + banks[1].received + ' 份', delivering);
   }
 
   const autoSequence = { stack: 'reclaim', reclaim: 'direct', direct: 'stack' };
@@ -1731,10 +1896,8 @@ function buildYard() {
         stage = 'work';
         nextStatus = 0;
       } else {
-        const active = { stack: stacking, reclaim: reclaiming, direct }[mode];
         const busy = buckets.some(b => b.load.visible) ||
-          particles.some(p => (p.route === active && !onSiloLine(p)) ||
-            (p.route === incoming && p.segment >= transferEntry));
+          particles.some(p => !onSiloLine(p) && (p.route !== incoming || p.segment >= transferEntry));
         if (!busy && (requested !== 'reclaim' || unloadingIdle)) {
           turnFrom = { x: stacker.position.x, yaw: slew.rotation.y, pitch: boom.rotation.z };
           stage = 'turn';
@@ -1765,17 +1928,25 @@ function buildYard() {
       }
     }
 
+    const working = stage !== 'turn';
+    const loop = mode === 'reclaim' && working && (selected(banks[0]) || particles.some(p => p.route === loopRoute));
+    const through = mode === 'direct' && working && (selected(banks[1]) || particles.some(p => p.route === bypass));
     const drives = {
       inlet: mode !== 'reclaim' && stage === 'work',
-      transfer: stage !== 'turn',
-      yard: mode !== 'direct' && stage !== 'turn',
-      loop: mode === 'reclaim' && stage !== 'turn',
-      boom: mode !== 'direct' && stage !== 'turn',
-      silo: (mode !== 'stack' && stage !== 'turn') || particles.some(onSiloLine),
+      transfer: (mode !== 'reclaim' && working) || loop,
+      yard: (mode !== 'direct' && working) || through,
+      loop, boom: mode !== 'direct' && working,
     };
-    const gateMode = stage === 'turn' ? requested : mode;
-    const gateOutlet = stationRoutes[gateMode][0].b;
-    stationGate.rotation.z = Math.sign(gateOutlet.x - stationGate.position.x) * gateAngle;
+    for (const bank of banks) {
+      bank.running = (mode !== 'stack' && working && selected(bank)) ||
+        (bank.id === 1 ? loop : through) || particles.some(p => p.route.bank === bank);
+      drives[bank.drive] = bank.running;
+    }
+    bypassChute.visible = through;
+    const gateMode = working ? mode : requested;
+    const split = supply === 'both' ? 0 : supply === '1' ? 1 : -1;
+    eastGate.rotation.z = (gateMode === 'direct' ? split : gateMode === 'stack' ? -1 : 1) * gateAngle;
+    westGate.rotation.z = (gateMode === 'reclaim' ? -split : 1) * gateAngle;
     if (drives.inlet && feedStock > 0) {
       feedClock += dt;
       if (feedClock >= .30) {
@@ -1802,7 +1973,17 @@ function buildYard() {
 
   setPose(workPose(mode, 0));
   // 开场时输送线带有上一批次的在途煤，方便直接观察工况。
-  const initialRoutes = mode === 'reclaim' ? [reclaiming] : [incoming, mode === 'stack' ? stacking : direct];
+  const initialRoutes = mode === 'reclaim' ? [reclaiming] : [incoming];
+  if (mode === 'stack') initialRoutes.push(stacking);
+  if (mode === 'reclaim' && selected(banks[0])) initialRoutes.push(loopRoute);
+  if (mode === 'direct' && selected(banks[1])) initialRoutes.push(bypass);
+  if (mode !== 'stack') for (const bank of banks.filter(selected)) {
+    const route = bank.routes[0];
+    for (let i = 0; i < 3; i++) {
+      const count = Math.ceil(route[i].length / 2.4);
+      for (let j = 0; j < count; j++) addCoal(distribute(bank), i, (j + .5) / count * route[i].length);
+    }
+  }
   for (const route of initialRoutes) {
     for (const [i, link] of route.entries()) {
       const count = Math.max(2, Math.round(link.length / 1.9));
@@ -1813,6 +1994,10 @@ function buildYard() {
 
   return {
     update,
+    snapshot() {
+      return { mode, stage, supply, bypass: bypassChute.visible,
+        banks: banks.map(b => ({ belt: b.belt, running: b.running, received: b.received, ports: b.ports.map(p => p.received) })) };
+    },
     allowsUnloading() {
       return mode !== 'reclaim' && selection !== 'reclaim' && (stage === 'work' || requested !== 'reclaim');
     },
@@ -2220,15 +2405,19 @@ const views = {
   'heavy-grip': { pos: [HEAVY_GRIP_X + 3.4, 2.1, -5.1], tgt: [HEAVY_GRIP_X, .55, 0] },
   'empty-grip': { pos: [EMPTY_GRIP_X + 3.4, 2.1, EMPTY_Z + 5.1], tgt: [EMPTY_GRIP_X, .55, EMPTY_Z] },
   table: { pos: [44, 17, 14], tgt: [20, 0, -6] },
-  yard: { pos: [42, 147, 67], tgt: [16, 0, -55] },
   transfer: { pos: [64, 9, -47], tgt: [57.0, 3.5, -61.6] },
-  silo: { pos: [147, 28, -29], tgt: [110, 9, -62] },
+  west: { pos: [-93, 10, -47], tgt: [-84, 3.5, -61.6] },
+  silo: { pos: [160, 32, -36], tgt: [114, 7.7, -62] },
+  silo2: { pos: [-187, 32, -36], tgt: [-141, 7.7, -62] },
 };
-const yardViews = new Set(['yard', 'stacker', 'transfer', 'silo']);
+const yardViews = new Set(['yard', 'stacker', 'transfer', 'west', 'silo', 'silo2']);
 function viewPose(name) {
   if (name === 'stacker') return yard.view();
-  if (name === 'yard' && camera.aspect < (compactLayout.matches ? 1.45 : .85)) {
-    return { pos: [-201, 187, -62], tgt: [4, 0, -46] };
+  if (name === 'yard' || (name === 'overview' && yardSystem.visible)) {
+    if (camera.aspect < 1.15) return { pos: [-152, 365, -62], tgt: [-23, 0, -62] };
+    const scale = Math.max(.96, 1.92 / camera.aspect);
+    if (name === 'overview') return { pos: [-18 - 34 * scale, 119 * scale, -62 + 183 * scale], tgt: [-18, 0, -62] };
+    return { pos: [-13, 166 * scale, -69 + 133 * scale], tgt: [-13, 0, -69] };
   }
   const view = Object.hasOwn(views, name) ? views[name] : null;
   if (!view || !compactLayout.matches) return view;
@@ -2239,6 +2428,7 @@ function viewPose(name) {
 let currentView = 'overview';
 function syncYardView() {
   document.body.classList.toggle('yard-view', yardSystem.visible && yardViews.has(currentView));
+  document.body.classList.toggle('wide-view', yardSystem.visible && ['overview','yard'].includes(currentView));
 }
 let camAnim = null;
 let manualOrbit = false;
@@ -2311,7 +2501,7 @@ const startupParams = new URLSearchParams(location.search);
 if(startupParams.has('qa')) {
   paused=true;btnPlay.textContent='继续';
   const snapshot=()=>({time:simTime,paused,cycle:cycleNumber,count:dumpCount,
-    speed,grips:{heavy:wheelGrippers.heavy.grip,empty:wheelGrippers.empty.grip,table:wheelGrippers.table.grip},
+    speed,yard:yard.snapshot(),grips:{heavy:wheelGrippers.heavy.grip,empty:wheelGrippers.empty.grip,table:wheelGrippers.table.grip},
     uncoupler:{...uncouplerState,base:uncouplerVisual.base?.toArray()},
     positioner:posi.position.x,arm:posArm.rotation.x,angle:-rotor.rotation.x*180/Math.PI,
     table:{z:tt.position.z,pin:tablePin,ready:tableReady,moving:tableMoving,car:tableCar?wagons.indexOf(tableCar):null},
