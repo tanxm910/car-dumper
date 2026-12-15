@@ -75,12 +75,16 @@
   #app[data-view="yard"] .label:not(.l-silo,.l-out,.l-belt,.l-yard),
   #app[data-view="overview"] .label.small:not(.bank-belt),
   #app[data-view="overview"] .l-pusher { visibility: hidden; }
+  #app[data-view="positioner"] .label:not(.l-pos), #app[data-view="positioner"] .l-uncoupler, #app[data-view="pusher"] .label:not(.l-pusher) { visibility:hidden; }
   #yard-detail { color: #c3cdd7; font-size: 11px; line-height: 1.5; margin: 0; }
   .row[hidden], #yard-panel[hidden] { display: none; }
   @media (min-width: 781px) {
     #app[data-view="yard"] .l-silo { margin-top: -44px; }
     #app[data-view="overview"] .l-silo.bank2 { margin-top: -22px; }
     #app[data-view="overview"] .l-silo.bank1 { margin-top: calc(9vw + 10px); }
+    .machine-view #status-toggle[aria-expanded="false"] + #status-list > * { display:none; }
+    .machine-view:has(#app[data-view="positioner"]) #status-toggle + #status-list #st-positioner,
+    .machine-view:has(#app[data-view="pusher"]) #status-toggle + #status-list #st-pusher { display:flex; }
     body.wide-view #info { width: 284px; padding: 10px 12px; max-height: calc(100vh - 180px); overflow: auto; }
     .wide-view #info h1 { display: inline-block; font-size: 15px; line-height: 32px; }
     .wide-view #status-toggle { display: block; float: right; padding-inline: 8px; }
@@ -129,6 +133,7 @@
     #app[data-view="overview"] .label:not(.l-silo,.l-dumper,.l-table,.l-pos,.station-label),
     #app[data-view="dumper"] .label:not(.l-dumper),
     #app[data-view="positioner"] .label:not(.l-pos),
+    #app[data-view="pusher"] .label:not(.l-pusher),
     #app[data-view="uncoupler"] .label:not(.l-uncoupler),
     #app[data-view="table"] .label:not(.l-table, .l-pusher),
     #app[data-view="heavy-grip"] .label:not(.l-grip),
@@ -241,7 +246,8 @@
       <button type="button" data-view="uncoupler">脱钩机械手</button>
       <button type="button" data-view="heavy-grip">重车夹轮</button>
       <button type="button" data-view="empty-grip">空车夹轮</button>
-      <button type="button" data-view="table">迁车台 / 推车机</button>
+      <button type="button" data-view="table">迁车台</button>
+      <button type="button" data-view="pusher">推车机</button>
       <span class="sep"></span>
       <button type="button" data-view="yard">料场</button>
       <button type="button" data-view="stacker">堆取料机</button>
@@ -278,6 +284,194 @@
 </div>
 
 <script type="module">
+import * as T from 'three';
+import { mergeGeometries as mergeParts } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const paint = (color, metalness=.28) => new T.MeshStandardMaterial({color,metalness,roughness:.54});
+const shell=paint(0xb2b5b0), edge=paint(0x777f82), iron=paint(0x424950),
+      rubber=paint(0x191c21,.08), machined=paint(0xbac2c5,.48), yellow=paint(0xffb719,.12),
+      brass=paint(0xa46b39), red=paint(0xc93421);
+const sides=[-1,1], pi=Math.PI;
+// Bake each rigid assembly in its own coordinates, retaining only its material batches.
+function assembly(parent) {
+  const batches=new Map();
+  function add(geo,m,x,y,z,rx=0,ry=0,rz=0) {
+    if(!batches.has(m)) batches.set(m,[]);
+    geo.applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(rx,ry,rz)).setPosition(x,y,z));
+    batches.get(m).push(geo.index?geo.toNonIndexed():geo);
+  }
+  return {
+    box:(m,x,y,z,w,h,d,...rot)=>add(new T.BoxGeometry(w,h,d),m,x,y,z,...rot),
+    cyl:(m,x,y,z,r,h,axis='y',n=24)=>add(new T.CylinderGeometry(r,r,h,n),m,x,y,z,axis==='z'?pi/2:0,0,axis==='x'?pi/2:0),
+    tube(m,r,...points) {
+      const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));
+      add(new T.TubeGeometry(curve,points.length*4,r,7),m,0,0,0);
+    },
+    plate(m,points,depth,x,y,z,rx=0,ry=0) {
+      const shape=new T.Shape(points.map(p=>new T.Vector2(...p)));
+      add(new T.ExtrudeGeometry(shape,{depth,bevelEnabled:false}).translate(0,0,-depth/2),m,x,y,z,rx,ry);
+    },
+    finish() {
+      for(const [mat,parts] of batches){
+        const mesh=new T.Mesh(mergeParts(parts),mat);
+        mesh.castShadow=mesh.receiveShadow=true;parent.add(mesh);
+      }
+    }
+  };
+}
+
+function drive(a,x) {
+  // Gearcase, output flange and ribbed vertical motor.
+  const z=-.15;
+  for(const [y,r,h,m] of [[1.06,.385,.09,iron],[1.16,.337,.14,edge],[1.52,.30,.59,edge],
+    [1.83,.35,.075,machined],[1.91,.24,.10,iron],[2.34,.246,.79,rubber],[2.79,.281,.16,iron],[2.9,.23,.07,edge]])
+    a.cyl(m,x,y,z,r,h);
+  for(let i=0;i<28;i++){
+    const t=i*pi/14,dx=Math.sin(t),dz=Math.cos(t);
+    a.box(iron,x+.26*dx,2.34,z+.26*dz,.019,.72,.049,0,t);
+    if(i%4===0){
+      a.cyl(iron,x+.311*dx,1.88,z+.311*dz,.023,.04,'y',6);
+      a.cyl(machined,x+.35*dx,1.12,z+.35*dz,.027,.052,'y',6);
+      a.box(edge,x+.307*dx,1.23,z+.307*dz,.04,.22,.067,0,t);
+    }
+  }
+  a.box(iron,x,2.22,.14,.21,.25,.13);
+  a.box(machined,x,2.23,.211,.14,.067,.014);
+  a.tube(rubber,.031,[x,2.1,.16],[x+.12,1.95,.31],[x+.19,1.35,.3],[x+.15,1.02,.43]);
+}
+
+function chassis(a,fixed,railY) {
+  const start=fixed?-.62:-2.58, end=2.48, mid=(start+end)/2, len=end-start;
+  a.box(iron,mid,.74,0,len,.3,1.53);
+  a.box(edge,mid,.946,0,len+.08,.15,1.94);
+  for(const s of sides){
+    a.box(shell,mid,.745,s*.86,len,.46,.16);
+    a.box(machined,mid,.99,s*.955,len,.046,.045);
+    for(const x of [start+.44,end-.44]){
+      a.cyl(rubber,x,railY+.28,s*.6,.28,.21,'z');
+      a.cyl(iron,x,railY+.28,s*.49,.307,.039,'z');
+      a.cyl(edge,x,railY+.28,s*.95,.156,.075,'z');
+      a.cyl(iron,x,railY+.28,s*.996,.09,.032,'z',8);
+    }
+    for(let x=start+1;x<end-.7;x+=.82){
+      a.box(edge,x,.743,s*.945,.46,.27,.021);
+      a.box(shell,x,.743,s*.96,.427,.242,.017);
+      for(const k of sides) a.cyl(iron,x+.176*k,.813,s*.975,.017,.02,'z',6);
+    }
+    for(const z of [-.62,.62]){
+      a.cyl(iron,mid+s*len/2,.75,z,.135,.23,'x');
+      a.cyl(rubber,mid+s*(len/2+.13),.75,z,.158,.08,'x');
+    }
+  }
+  const motors=fixed?2:4;
+  for(let i=0;i<motors;i++) drive(a,start+.44+i*.86);
+  // Folded sheet canopy with rolled edges and seams.
+  const span=.86*motors, cx=start+span/2;
+  const arc=Array.from({length:17},(_,i)=>[.61*(i/8-1),3.065-.205*(i/8-1)**2]);
+  const hood=arc.concat(arc.map(([z,y])=>[z,y-.038]).reverse());
+  a.plate(iron,hood,span+.04,cx,0,-.15,0,pi/2);
+  for(let x=start;x<start+span+.01;x+=.86) a.plate(edge,hood,.023,x,.01,-.15,0,pi/2);
+  for(const x of [start+.07,start+span-.07]){
+    a.cyl(iron,x,1.99,-.49,.035,1.98);
+  }
+  // Walkway, equipment plate and service cabinet.
+  for(const y of [1.5,1.98]){
+    a.tube(yellow,.029,[start+.02,y,-.86],[start+.02,y,.71],[start+.06,y,.86],[start+.21,y,.9],[end-.21,y,.9],[end-.06,y,.86],[end-.02,y,.71],[end-.02,y,-.86]);
+  }
+  for(const x of [start+.03,cx,1.04,end-.03]){
+    a.cyl(yellow,x,1.5,.872,.03,.97);
+    a.cyl(iron,x,1.055,.872,.069,.076);
+  }
+  for(const x of [start+.02,end-.02]) a.cyl(yellow,x,1.5,-.85,.03,.97);
+  a.box(iron,1.77,1.48,.54,1.03,.92,.44);
+  a.box(edge,1.77,1.48,.77,.95,.82,.037);
+  for(let i=0;i<6;i++) a.box(iron,1.77,1.21+.047*i,.8,.6,.02,.035);
+  a.box(iron,2.11,1.68,.804,.044,.18,.034);
+  for(const y of [1.23,1.78]) a.cyl(machined,1.34,y,.80,.026,.12);
+  a.cyl(iron,end-.1,2.05,.51,.067,2.07);
+  a.cyl(iron,end-.1,3.07,.51,.119,.075);
+  a.cyl(red,end-.1,3.16,.51,.098,.18);
+}
+
+function boom(a,fixed,L,headLength) {
+  const root=fixed?.35:.52, tip=fixed?.155:.298;
+  const width=d=>root+(tip-root)*d/L;
+  a.plate(shell,[[-root,0],[root,0],[tip,L],[-tip,L]],.37,0,0,0,-pi/2);
+  for(const s of sides){
+    a.box(edge,s*(root+tip)/2,0,-L/2,.038,.416,Math.hypot(L,root-tip),0,s*Math.atan((root-tip)/L));
+  }
+  // Diagonal warning paint runs continuously along the narrow edge.
+  const slope=Math.atan((root-tip)/L);
+  const length=Math.hypot(L,root-tip);
+  for(const s of sides){
+    const face=s*(root+.023);
+    const stripe=(m,points,offset)=>a.plate(m,points,.007,face+s*offset,0,0,0,pi/2+s*slope);
+    stripe(rubber,[[.37,-.17],[length-.29,-.17],[length-.29,.17],[.37,.17]],0);
+    for(let d=.38;d<length-.6;d+=.245)
+      stripe(yellow,[[d,-.17],[d+.112,-.17],[d+.31,.17],[d+.198,.17]],.008);
+  }
+  for(const y of [-.192,.192]){
+      for(const f of [.22,.41,.57,.68,.78,.87]){
+        const d=L*f,w=width(d)*2-.062;
+        a.box(rubber,0,y,-d,w,.016,.144);
+        const n=Math.round(w/.19),pitch=w/n;
+        for(let i=0;i<n;i++){
+          const x=-w/2+i*pitch;
+          a.plate(yellow,[[x,0],[x+pitch*.5,0],[x+pitch,.144],[x+pitch*.5,.144]],.007,0,y*1.06,-d+.072,-pi/2);
+        }
+      }
+  }
+  if(fixed){
+    a.box(iron,0,0,-L,.31,.61,.62);
+    a.box(brass,0,0,-L,.35,.46,.49);
+    a.box(rubber,0,0,-L,.36,.38,.43);
+    return;
+  }
+  for(const y of [-.07,.055]){
+    a.tube(rubber,.041,[.41,y,.09],[.62,y,-.45],[.52,y,-2],[.41,y,-L+.4],[.29,y,-L]);
+  }
+  for(const d of [.55,1.95,L-.48]) a.box(iron,width(d)+.06,0,-d,.19,.26,.059);
+  a.box(edge,0,0,-L,.66,.56,.55);
+  for(const s of sides){
+    const end=headLength/2;
+    a.box(iron,s*.47,0,-L,.34,.32,.32);
+    a.box(rubber,s*(end-.21),0,-L,.32,.38,.39);
+    for(const y of [-.16,.16]) a.box(iron,s*(end-.21),y,-L,.37,.063,.47);
+    a.cyl(machined,s*(end-.17),0,-L+.1,.063,.47);
+    a.box(brass,s*(end-.055),0,-L+.075,.11,.32,.26);
+    a.box(iron,s*(end-.1),0,-L-.137,.2,.31,.125);
+  }
+}
+
+function railMachine(body,{fixed=false,armX,railY,reach,headLength}) {
+  const frame=new T.Group(), arm=new T.Group();
+  if(fixed) frame.rotation.y=pi;
+  body.add(frame);
+  const x=Math.abs(armX), y=railY+1, z=fixed?-.95:-.75;
+  arm.position.set(x,y,z);frame.add(arm);
+  const a=assembly(frame);
+  chassis(a,fixed,railY);
+  if(fixed){
+    a.box(iron,x,y-.054,z+.32,.87,.53,.91);
+    for(const s of sides) a.box(edge,x+s*.397,y,z+.19,.068,.61,.82);
+  }else{
+    a.cyl(iron,x,y,z,.29,1.44,'x');
+    for(const s of sides){
+      const dx=x+s*.615;
+      a.box(edge,dx,1.25,z,.14,.46,.67);
+      a.cyl(edge,dx,y,z,.338,.151,'x');
+      a.cyl(iron,dx+s*.09,y,z,.24,.07,'x');
+      a.cyl(machined,dx+s*.14,y,z,.125,.049,'x');
+      for(let i=0;i<8;i++) a.cyl(machined,dx+s*.133,y+.19*Math.cos(i*pi/4),z+.19*Math.sin(i*pi/4),.024,.04,'x',6);
+    }
+  }
+  a.finish();
+  const b=assembly(arm);
+  boom(b,fixed,reach+z,headLength);
+  b.finish();
+  return arm;
+}
+
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
@@ -854,26 +1048,8 @@ setWheelGrip('table', 0);
 const posi = new THREE.Group();
 posi.position.set(POS_HOME, 0, POS_Z);
 scene.add(posi);
-const posArm = new THREE.Group();
-{
-  box(3.2, 2.4, 2.0, M.positioner, 0, 1.75, .3, posi);
-  box(3.4, .4, 2.3, M.dark, 0, .5, .2, posi);
-  box(1.4, 1.0, 1.2, M.glass, -.6, 3.4, .5, posi);
-  box(1.6, .15, 1.4, M.positioner, -.6, 3.95, .5, posi);
-  for (const x of [-1.1, 1.1]) for (const z of [-.6, .6]) {
-    const w = cyl(.32, .2, M.wheel, 16); w.rotation.x = Math.PI / 2; w.position.set(x, .55, z); posi.add(w);
-  }
-  posArm.position.set(POS_ARM_X, RT + 1.0, -.75);
-  posi.add(posArm);
-  const hookReach = POS_Z + posArm.position.z;
-  const armLength = hookReach - .25;
-  box(.5, .55, armLength, M.dark, 0, 0, -armLength / 2, posArm);
-  box(HEAD_LEN - .4, .8, .7, M.positioner, 0, 0, -hookReach, posArm);   // 钩头
-  // 两端车钩：重车侧牵引重车，空车侧推送空车
-  for (const s of [-1, 1]) box(.2, .3, .3, M.dark, s * (HEAD_LEN / 2 - .1), 0, -hookReach, posArm);
-  const pivot = cyl(.35, .7, M.steel, 16); pivot.rotation.z = Math.PI / 2; posArm.add(pivot);
-  addLabel('拨车机', 'l-pos', posi, 0, 5, 0);
-}
+const posArm = railMachine(posi, {armX:POS_ARM_X,railY:RT,reach:POS_Z,headLength:HEAD_LEN});
+addLabel('拨车机', 'l-pos', posi, -.55, 3.65, 0);
 
 // 与操作页相同的对侧脱钩机械手。
 const uncouplerState={progress:0,active:false,complete:false};
@@ -925,20 +1101,8 @@ uncouplerVisual.draw({uncoupler:uncouplerState});
 const pusher = new THREE.Group();
 pusher.position.set(PUSH_HOME, 0, PUSH_Z);
 scene.add(pusher);
-const pushArm = new THREE.Group();
-{
-  box(3.0, 2.0, 2.0, M.pusher, 0, 1.45, -.2, pusher);
-  box(3.2, .4, 2.3, M.dark, 0, .5, 0, pusher);
-  for (const x of [-1.0, 1.0]) for (const z of [-.6, .6]) {
-    const w = cyl(.3, .2, M.wheel, 16); w.rotation.x = Math.PI / 2; w.position.set(x, .55, z); pusher.add(w);
-  }
-  box(.7, .7, .6, M.steel, PUSH_ARM_X, RT + 1.0, .9, pusher);   // 推杆座
-  pushArm.position.set(PUSH_ARM_X, RT + 1.0, 1.2);
-  pusher.add(pushArm);
-  box(.36, .36, 2.85, M.rail, 0, 0, 1.425, pushArm);   // 固定推杆
-  box(.35, .8, .8, M.pusher, 0, 0, 3.0, pushArm);   // 推头
-  addLabel('推车机', 'l-pusher', pusher, 0, 3.8, 0);
-}
+railMachine(pusher, {fixed:true,armX:PUSH_ARM_X,railY:RT,reach:EMPTY_Z-PUSH_Z});
+addLabel('推车机', 'l-pusher', pusher, 0, 3.65, 0);
 
 // 轨道名称标签
 addLabel('重车线 →', 'l-track', scene, -62, 6, 0);
@@ -2397,10 +2561,15 @@ document.getElementById('btn-reset').onclick = () => {
   location.reload();
 };
 
+function machineView(machine, side) {
+  const {x,z}=machine.position;
+  return {pos:[x+side*7.1,5.55,z+side*6.65],tgt:[x,2.05,z-side*1.25]};
+}
 const views = {
   overview: { pos: [-56, 76, 104], tgt: [24, 0, -30] },
   dumper: { pos: [-13, 9, 17], tgt: [0, 1.5, 0] },
-  positioner: { pos: [-30, 10, 22], tgt: [-8, 1.5, 1] },
+  get positioner() { return machineView(posi, 1); },
+  get pusher() { return machineView(pusher, -1); },
   uncoupler: { pos: [-27, 6, -8], tgt: [-21, 1.5, -1] },
   'heavy-grip': { pos: [HEAVY_GRIP_X + 3.4, 2.1, -5.1], tgt: [HEAVY_GRIP_X, .55, 0] },
   'empty-grip': { pos: [EMPTY_GRIP_X + 3.4, 2.1, EMPTY_Z + 5.1], tgt: [EMPTY_GRIP_X, .55, EMPTY_Z] },
@@ -2428,7 +2597,9 @@ function viewPose(name) {
 let currentView = 'overview';
 function syncYardView() {
   document.body.classList.toggle('yard-view', yardSystem.visible && yardViews.has(currentView));
-  document.body.classList.toggle('wide-view', yardSystem.visible && ['overview','yard'].includes(currentView));
+  const closeUp=currentView==='positioner'||currentView==='pusher';
+  document.body.classList.toggle('machine-view',closeUp);
+  document.body.classList.toggle('wide-view', closeUp || yardSystem.visible && ['overview','yard'].includes(currentView));
 }
 let camAnim = null;
 let manualOrbit = false;
@@ -2478,10 +2649,25 @@ new ResizeObserver(resizeViewport).observe(container);
 // ================= 渲染循环 =================
 const clock = new THREE.Clock();
 const simtEl = document.getElementById('simt');
+function renderScene() {
+  // Keep the yard running while cutting away the conveyor in front of the push track.
+  const visible=yardSystem.visible;
+  if(currentView==='pusher') yardSystem.visible=false;
+  renderer.render(scene,camera);
+  labelRenderer.render(scene,camera);
+  yardSystem.visible=visible;
+}
 function animate() {
   requestAnimationFrame(animate);
   const rdt = Math.min(clock.getDelta(), .05);
   if (!paused) stepSim(rdt * speed);
+  const follow = currentView==='positioner' ? posi : currentView==='pusher' ? pusher : null;
+  if (follow && !manualOrbit) {
+    const target=camAnim?.t1 ?? controls.target;
+    const eye=camAnim?.p1 ?? camera.position;
+    eye.x+=follow.position.x-target.x;
+    target.x=follow.position.x;
+  }
   if (camAnim) {
     camAnim.t = Math.min(1, camAnim.t + rdt / 1.4);
     const k = ease(camAnim.t);
@@ -2491,8 +2677,7 @@ function animate() {
   }
   controls.update();
   simtEl.textContent = simTime.toFixed(0);
-  renderer.render(scene, camera);
-  labelRenderer.render(scene, camera);
+  renderScene();
 }
 document.getElementById('loading').remove();
 mainLoop();
@@ -2514,7 +2699,7 @@ if(startupParams.has('qa')) {
     async advance(seconds){
       const target=simTime+Math.max(0,Math.min(600,seconds));
       while(simTime<target-1e-8){stepSim(Math.min(.02,target-simTime));for(let i=0;i<5;i++)await Promise.resolve();}
-      controls.update();renderer.render(scene,camera);labelRenderer.render(scene,camera);simtEl.textContent=simTime.toFixed(0);
+      controls.update();renderScene();simtEl.textContent=simTime.toFixed(0);
       return snapshot();
     },
     view:name=>moveToView(name,false)};
